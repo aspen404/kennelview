@@ -1,0 +1,1582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Kennel Copilot — Prototype</title>
+<style>
+  :root {
+    --bg: #f4f1ec;
+    --panel: #ffffff;
+    --ink: #1f2937;
+    --ink-soft: #4b5563;
+    --muted: #9ca3af;
+    --line: #e5e7eb;
+    --brand: #2b5d4a;
+    --brand-2: #4f8a72;
+    --accent: #d97706;
+    --yellow: #f5c518;
+    --orange: #f08a3e;
+    --red: #dc4a4a;
+    --green: #2f9e6f;
+    --blue: #2f6fbe;
+    --shadow: 0 8px 24px rgba(20,30,40,.08);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; cursor: pointer; }
+
+  /* App header */
+  header.topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 18px;
+    display: flex; align-items: center; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 18px;
+  }
+  .brand .logo {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--brand);
+    display: grid; place-items: center; color: white;
+    font-size: 16px;
+  }
+  .brand small { color: var(--muted); font-weight: 500; margin-left: 4px; font-size: 12px; }
+  .tabs { display: flex; gap: 4px; background: #f1efea; padding: 4px; border-radius: 10px; }
+  .tabs button {
+    border: 0; background: transparent; padding: 8px 14px;
+    border-radius: 8px; color: var(--ink-soft); font-weight: 600;
+  }
+  .tabs button.active { background: white; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .topbar .grow { flex: 1; }
+  .topbar .who {
+    display: flex; align-items: center; gap: 8px;
+    background: #f1efea; padding: 6px 10px; border-radius: 999px;
+    font-size: 13px;
+  }
+  .topbar .who .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .topbar .small-btn {
+    background: white; border: 1px solid var(--line); padding: 6px 10px;
+    border-radius: 8px; font-size: 12px; color: var(--ink-soft);
+  }
+
+  /* Main */
+  main { padding: 24px; }
+
+  /* HANDLER (phone) layout */
+  .phone-wrap {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+    max-width: 1200px; margin: 0 auto;
+  }
+  @media (max-width: 900px) { .phone-wrap { grid-template-columns: 1fr; } }
+  .phone {
+    width: 390px; max-width: 100%;
+    margin: 0 auto;
+    background: #111; border-radius: 38px; padding: 12px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.18), 0 8px 18px rgba(0,0,0,.08);
+  }
+  .phone .screen {
+    background: #fff; border-radius: 28px; overflow: hidden;
+    height: 720px; display: flex; flex-direction: column;
+    position: relative;
+  }
+  .phone .notch {
+    height: 28px; background: #111;
+    border-radius: 0 0 16px 16px;
+    width: 130px; margin: 0 auto;
+  }
+  .phone-content { flex: 1; overflow-y: auto; padding: 16px 18px 24px; }
+  .phone-footer {
+    border-top: 1px solid var(--line);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fafafa;
+    font-size: 12px; color: var(--muted);
+  }
+
+  /* Side panel describing controls */
+  .side-card {
+    background: var(--panel); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px;
+  }
+  .side-card h3 { margin: 0 0 8px; font-size: 16px; }
+  .side-card p { margin: 6px 0; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+  .side-card .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .side-card button.choice {
+    border: 1px solid var(--line); background: white; border-radius: 999px;
+    padding: 6px 12px; font-size: 13px; color: var(--ink);
+  }
+  .side-card button.choice.active {
+    background: var(--brand); color: white; border-color: var(--brand);
+  }
+
+  /* Big primary button */
+  .primary {
+    width: 100%; padding: 18px; border-radius: 14px;
+    background: var(--brand); color: #fff; border: 0;
+    font-size: 18px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(43,93,74,.25);
+  }
+  .primary.alt { background: var(--accent); box-shadow: 0 4px 14px rgba(217,119,6,.25); }
+  .primary.danger { background: var(--red); box-shadow: 0 4px 14px rgba(220,74,74,.25); }
+  .primary.ghost { background: white; color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+  .secondary {
+    width: 100%; padding: 14px; border-radius: 12px;
+    background: white; color: var(--ink); border: 1px solid var(--line);
+    font-size: 15px; font-weight: 600; margin-top: 10px;
+  }
+
+  /* Phone screens */
+  .h1 { font-size: 22px; margin: 4px 0 4px; font-weight: 700; }
+  .h2 { font-size: 17px; margin: 14px 0 8px; font-weight: 700; }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  .scan-card {
+    border: 2px dashed #d6d3cc;
+    border-radius: 18px;
+    aspect-ratio: 1/1;
+    display: grid; place-items: center;
+    color: var(--muted);
+    background: #fafaf7;
+    margin: 12px 0 18px;
+  }
+  .scan-card .frame {
+    width: 60%; aspect-ratio: 1/1;
+    border: 3px solid var(--brand);
+    border-radius: 18px;
+    position: relative;
+  }
+  .scan-card .frame::before, .scan-card .frame::after {
+    content: ""; position: absolute; left: -3px; right: -3px;
+    height: 3px; background: var(--brand);
+    animation: scan 2s infinite;
+  }
+  @keyframes scan {
+    0% { top: 0; opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  /* Dog card on phone */
+  .dog-card {
+    border-radius: 16px; padding: 16px; color: white;
+    background: linear-gradient(135deg, #2b5d4a, #4f8a72);
+    position: relative; overflow: hidden;
+  }
+  .dog-card.level-yellow { background: linear-gradient(135deg, #b78a17, #f5c518); }
+  .dog-card.level-orange { background: linear-gradient(135deg, #b85e22, #f08a3e); }
+  .dog-card.level-red { background: linear-gradient(135deg, #8a2a2a, #dc4a4a); }
+  .dog-card .pod-pill {
+    background: rgba(255,255,255,.2); display: inline-block;
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(2px);
+  }
+  .dog-card h2 { margin: 8px 0 4px; font-size: 26px; }
+  .dog-card .breed { opacity: .85; font-size: 14px; }
+  .dog-card .photo {
+    width: 80px; height: 80px; border-radius: 16px;
+    background: rgba(255,255,255,.18);
+    position: absolute; top: 16px; right: 16px;
+    display: grid; place-items: center; font-size: 38px;
+  }
+  .level-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,.18);
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; margin-top: 8px;
+  }
+  .level-chip .pip { width: 8px; height: 8px; border-radius: 50%; background: white; }
+
+  .warning {
+    background: #fff7e6; border: 1px solid #f1c97a;
+    border-left: 5px solid var(--accent);
+    border-radius: 12px; padding: 12px 14px; margin-top: 14px;
+    color: #6b3e00; font-size: 14px;
+  }
+  .warning.block {
+    background: #fdecec; border-color: #f1a4a4; border-left-color: var(--red);
+    color: #8a1f1f;
+  }
+  .warning h4 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+  .warning ul { margin: 4px 0 0; padding-left: 18px; }
+
+  .needs-list { list-style: none; padding: 0; margin: 8px 0 0; }
+  .needs-list li {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    margin-bottom: 6px; background: white;
+  }
+  .needs-list .ago { color: var(--muted); font-size: 12px; }
+  .needs-list .ago.warn { color: var(--accent); font-weight: 600; }
+  .needs-list .ago.over { color: var(--red); font-weight: 700; }
+
+  .activity-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-top: 12px;
+  }
+  .activity-grid button {
+    border: 1px solid var(--line); background: white;
+    padding: 16px 8px; border-radius: 12px; text-align: center;
+    font-weight: 600; color: var(--ink);
+  }
+  .activity-grid .icon { font-size: 24px; display: block; margin-bottom: 4px; }
+
+  /* Active timer */
+  .timer-card {
+    background: #f3f9f6; border: 1px solid #c8e3d5; border-radius: 16px;
+    padding: 16px; text-align: center; margin: 14px 0;
+  }
+  .timer-card .clock { font-size: 44px; font-weight: 700; letter-spacing: -.02em; color: var(--brand); }
+  .timer-card .who-with { color: var(--ink-soft); font-size: 14px; margin-top: 4px; }
+
+  /* Level group headers on home screen */
+  .level-group-header {
+    display: flex; align-items: center; gap: 8px;
+    margin: 14px 0 6px;
+    font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--ink-soft); font-weight: 700;
+  }
+  .level-group-header:first-child { margin-top: 0; }
+  .level-group-header .level-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .level-group-count {
+    font-size: 11px; padding: 1px 7px; border-radius: 999px;
+    background: #f1efea; color: var(--ink-soft); font-weight: 600;
+    letter-spacing: 0;
+  }
+  .level-your-tag {
+    margin-left: auto; font-size: 10px; letter-spacing: .04em;
+    background: var(--brand); color: white; padding: 2px 8px; border-radius: 999px;
+    font-weight: 600;
+  }
+
+  /* Dog list rows on home screen */
+  .dog-row {
+    width: 100%; display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+    background: white; margin-bottom: 8px; text-align: left;
+    color: var(--ink);
+  }
+  .dog-row:active { transform: scale(.99); }
+  .dog-row-emoji {
+    width: 42px; height: 42px; border-radius: 10px;
+    display: grid; place-items: center; font-size: 22px; flex-shrink: 0;
+  }
+  .dog-row-main { flex: 1; min-width: 0; }
+  .dog-row-name { font-weight: 700; font-size: 15px; }
+  .dog-row-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--ink-soft); }
+  .dog-row-arrow { color: var(--muted); font-size: 22px; line-height: 1; }
+
+  .walk-pips { display: inline-flex; gap: 3px; align-items: center; }
+  .walk-pips span {
+    width: 9px; height: 9px; border-radius: 50%;
+    border: 1.5px solid var(--brand);
+  }
+  .walk-pips .pip-on { background: var(--brand); }
+  .walk-pips .pip-off { background: transparent; }
+  .walk-count { font-weight: 600; color: var(--ink-soft); margin-left: 6px; font-size: 12px; }
+
+  /* Status cards in "How's it going?" */
+  .status-card {
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 12px 10px; background: white; margin-bottom: 10px;
+  }
+  .status-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .status-emoji { font-size: 24px; }
+  .status-title { font-weight: 700; font-size: 15px; }
+  .status-sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .status-buttons { display: grid; gap: 8px; }
+  .status-buttons.four { grid-template-columns: repeat(4, 1fr); }
+  .status-buttons.two { grid-template-columns: repeat(2, 1fr); }
+  .status-buttons button {
+    border: 1px solid var(--line); background: white; color: var(--ink);
+    padding: 12px 6px; border-radius: 10px; font-weight: 700; font-size: 14px;
+  }
+  .status-buttons button:active { transform: scale(.97); }
+  .status-buttons button.active {
+    background: var(--brand); color: white; border-color: var(--brand);
+  }
+
+  /* Food eaten chips */
+  .eaten-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .eaten-all { background: #e7f3ec; color: #1f5b3a; }
+  .eaten-most { background: #eaf2dc; color: #4d6b1c; }
+  .eaten-half { background: #fff5d6; color: #6b4f00; }
+  .eaten-none { background: #fde0e0; color: #7a1212; }
+
+  /* Toggle row for flags */
+  .flag-list { margin-top: 8px; }
+  .flag-list label {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    margin-bottom: 6px; background: white;
+    font-size: 14px;
+  }
+  .flag-list input { transform: scale(1.3); }
+
+  /* ADMIN dashboard */
+  .admin {
+    max-width: 1400px; margin: 0 auto;
+    display: grid; grid-template-columns: 280px 1fr; gap: 20px;
+  }
+  @media (max-width: 900px) { .admin { grid-template-columns: 1fr; } }
+  .admin .card {
+    background: var(--panel); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px;
+  }
+  .admin h2 { margin: 0 0 12px; font-size: 18px; }
+  .admin h3 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .stat { font-size: 30px; font-weight: 700; color: var(--ink); margin: 0; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  @media (max-width: 700px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+
+  .kennel-section { margin-bottom: 22px; }
+  .kennel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 6px 0 10px;
+  }
+  .kennel-header .title { font-size: 16px; font-weight: 700; }
+  .kennel-header .summary { color: var(--ink-soft); font-size: 13px; }
+
+  .pod-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px;
+  }
+  .pod {
+    border: 1px solid var(--line); border-radius: 12px; background: white;
+    padding: 10px 12px; cursor: pointer; transition: transform .08s ease;
+    position: relative;
+  }
+  .pod:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.06); }
+  .pod .pod-id {
+    font-weight: 700; font-size: 13px; color: var(--muted); letter-spacing: .04em;
+  }
+  .pod .dog-name { font-weight: 700; margin-top: 2px; }
+  .pod .badge {
+    position: absolute; top: 8px; right: 8px;
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .pod.empty { background: #fafaf7; color: var(--muted); }
+  .pod.empty .dog-name::before { content: "Empty"; color: var(--muted); font-weight: 500; }
+  .pod .meta { font-size: 11px; color: var(--ink-soft); margin-top: 4px; }
+  .pod .status-strip {
+    display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap;
+  }
+  .pill {
+    font-size: 10px; padding: 2px 7px; border-radius: 999px;
+    background: #eef2f5; color: var(--ink-soft);
+  }
+  .pill.out { background: #e0eaf6; color: #1a4d8a; }
+  .pill.over { background: #fdecec; color: #8a1f1f; }
+  .pill.flag { background: #fff5d6; color: #6b4f00; }
+  .pill.bonded { background: #e7f3ec; color: #1f5b3a; }
+  .pod.checked-out { background: linear-gradient(180deg, #e8f1fb, #f7faff); border-color: #cfdef0; }
+  .pod.overdue { background: linear-gradient(180deg, #fde8e8, #fff7f7); border-color: #f5c2c2; }
+
+  .feed {
+    list-style: none; padding: 0; margin: 0;
+    max-height: 420px; overflow-y: auto;
+  }
+  .feed li {
+    padding: 10px 0; border-bottom: 1px solid var(--line);
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .feed li:last-child { border-bottom: 0; }
+  .feed .icon {
+    width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 16px;
+    background: #eef2f5; color: var(--ink-soft);
+  }
+  .feed .icon.walk { background: #e0eaf6; color: #1a4d8a; }
+  .feed .icon.feed { background: #fbecd6; color: #6b4f00; }
+  .feed .icon.flag { background: #fde8e8; color: #8a1f1f; }
+  .feed .icon.med { background: #efe2f7; color: #5b2a8a; }
+  .feed .when { color: var(--muted); font-size: 12px; }
+  .feed .what { font-size: 14px; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
+  .legend .item { display: flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 12px; height: 12px; border-radius: 4px; }
+
+  /* Modal */
+  .modal-back {
+    position: fixed; inset: 0; background: rgba(0,0,0,.4);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+    padding: 20px;
+  }
+  .modal-back.show { display: flex; }
+  .modal {
+    background: white; border-radius: 16px; padding: 18px;
+    width: 100%; max-width: 480px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.2);
+  }
+  .modal h2 { margin: 0 0 8px; }
+  .modal .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .modal .row:last-of-type { border-bottom: 0; }
+  .modal .row .k { color: var(--muted); }
+  .modal .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .modal .actions button { flex: 1; }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%);
+    background: #111; color: white; padding: 12px 18px; border-radius: 10px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .25s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Helpers */
+  .row-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap-8 { gap: 8px; } .gap-12 { gap: 12px; }
+  .pad { padding: 12px 0; }
+  .hidden { display: none !important; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    background: #f1efea; color: var(--ink-soft);
+  }
+  .chip.yellow { background: #fff5d6; color: #6b4f00; }
+  .chip.orange { background: #ffe6d2; color: #7a3a0a; }
+  .chip.red { background: #fde0e0; color: #7a1212; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🐾</div>
+    <div>Kennel Copilot <small>Prototype</small></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-view="handler" class="active">Handler View</button>
+    <button data-view="admin">Admin View</button>
+  </div>
+  <div class="grow"></div>
+  <div class="who" title="Signed in volunteer (demo)">
+    <span class="dot" id="vol-dot"></span>
+    <span id="vol-name">Sam Reyes</span>
+    <span style="color:var(--muted)">·</span>
+    <span id="vol-level">Orange</span>
+  </div>
+  <button class="small-btn" id="btn-reset" title="Reset prototype data">Reset Demo</button>
+</header>
+
+<main>
+
+  <!-- HANDLER VIEW -->
+  <section id="view-handler">
+    <div class="phone-wrap">
+
+      <!-- The phone mockup -->
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="phone-content" id="phone-content"><!-- screens render here --></div>
+          <div class="phone-footer">
+            <span id="phone-foot-status">Idle</span>
+            <span>Kennel Copilot · v0.1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo controls panel -->
+      <div class="side-card">
+        <h3>Try the handler experience</h3>
+        <p>This phone simulates a volunteer's experience. In production they'd open the app and scan the printed QR code on a kennel pod. Here you can pick a pod to "scan":</p>
+
+        <div class="row" id="scan-targets"></div>
+
+        <p style="margin-top:14px"><strong>Try changing the volunteer level</strong> to see access controls in action:</p>
+        <div class="row" id="level-picker">
+          <button class="choice" data-level="yellow">Yellow volunteer</button>
+          <button class="choice" data-level="orange">Orange volunteer</button>
+          <button class="choice" data-level="red">Red volunteer</button>
+        </div>
+
+        <p style="margin-top:14px;font-size:13px;color:var(--muted)">
+          <strong>Levels matter.</strong> Yellow = newest volunteers, can only handle yellow dogs. Orange can handle yellow + orange. Red are most experienced and can handle any dog. Mismatches block check-out.
+        </p>
+
+        <h3 style="margin-top:18px">Why this design</h3>
+        <p>One scan = one decision. Big buttons, no menus, can be used one-handed while holding a leash. Warnings show <em>before</em> the dog leaves the pod.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN VIEW -->
+  <section id="view-admin" class="hidden">
+    <div class="admin">
+
+      <!-- Sidebar -->
+      <aside>
+        <div class="card">
+          <h3>Right Now</h3>
+          <p class="stat" id="adm-out">0</p>
+          <div class="muted">dogs currently out</div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0" />
+          <p class="stat" id="adm-overdue" style="color:var(--red)">0</p>
+          <div class="muted">overdue for a walk (>4h)</div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0" />
+          <p class="stat" id="adm-flags" style="color:var(--accent)">0</p>
+          <div class="muted">open pod flags</div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0" />
+          <p class="stat" id="adm-volunteers">0</p>
+          <div class="muted">active volunteers today</div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>Legend</h3>
+          <div class="legend">
+            <div class="item"><div class="swatch" style="background:#fff5d6"></div> Yellow dog</div>
+            <div class="item"><div class="swatch" style="background:#ffe6d2"></div> Orange dog</div>
+            <div class="item"><div class="swatch" style="background:#fde0e0"></div> Red dog</div>
+            <div class="item"><div class="swatch" style="background:#e0eaf6"></div> Currently out</div>
+            <div class="item"><div class="swatch" style="background:#fde8e8"></div> Overdue</div>
+            <div class="item"><div class="swatch" style="background:#fff5d6"></div> Has flag</div>
+          </div>
+          <p class="muted" style="margin-top:10px">Click any pod to view details, flags, history.</p>
+        </div>
+      </aside>
+
+      <!-- Main panel -->
+      <div>
+
+        <div class="stat-row">
+          <div class="card"><h3>Dogs</h3><p class="stat" id="kpi-dogs">—</p><div class="muted">total in care</div></div>
+          <div class="card"><h3>Walks today</h3><p class="stat" id="kpi-walks">—</p><div class="muted">across all volunteers</div></div>
+          <div class="card"><h3>Walk minutes</h3><p class="stat" id="kpi-minutes">—</p><div class="muted">today</div></div>
+          <div class="card"><h3>Walk-goal completion</h3><p class="stat" id="kpi-avg">—</p><div class="muted">% of dogs at 4/4 walks</div></div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <h2 style="margin:0">Live Pod Map</h2>
+            <span class="muted" id="now-label"></span>
+          </div>
+          <div id="kennels"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="row-between">
+            <h2 style="margin:0">Activity Feed</h2>
+            <span class="muted">Auto-updates as handlers check in & out</span>
+          </div>
+          <ul class="feed" id="feed"></ul>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Pod detail modal (admin) -->
+<div class="modal-back" id="pod-modal">
+  <div class="modal">
+    <div class="row-between">
+      <h2 id="pm-title">Pod</h2>
+      <button class="small-btn" onclick="closeModal()">Close</button>
+    </div>
+    <div id="pm-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Kennel Copilot prototype — single-file HTML demo
+   - Mock data lives in memory (and localStorage)
+   - "Scanning" = clicking a pod button
+   - Two views: handler (phone) + admin (dashboard)
+   ============================================================ */
+
+const LS_KEY = "kennel-copilot-demo-v2";
+
+/* -------------------- Mock data -------------------- */
+const VOLUNTEERS = [
+  { id: "v1", name: "Sam Reyes", level: "orange" },
+  { id: "v2", name: "Jordan Kim", level: "yellow" },
+  { id: "v3", name: "Riley Chen", level: "red" },
+];
+
+const STANDARD_RESTRICTIONS = {
+  hand_feed: "Hand feed only — no bowl",
+  no_other_dogs: "Do not pass other dogs",
+  short_leash: "Short leash only",
+  no_treats: "No treats — special diet",
+  harness_required: "Must use harness, not collar",
+  two_handler: "Requires 2 handlers",
+  meds_morning: "Medication with breakfast",
+  no_kids: "No interaction with children",
+};
+
+function buildDogs() {
+  // 3 kennels x 20 pods = 60 pods, ~70% occupancy, a few bonded pairs
+  const dogs = [];
+  const podMap = {}; // pod -> [dogIds]
+  const breeds = [
+    "Lab mix", "Pit mix", "Chihuahua", "Husky", "Shepherd mix",
+    "Terrier mix", "Beagle", "Border Collie", "Boxer mix", "Dachshund",
+    "Golden Retriever", "Maltese", "Pug", "Rottweiler mix", "Doodle"
+  ];
+  const names = [
+    "Biscuit","Luna","Rocky","Daisy","Cooper","Bella","Scout","Maisie","Tank","Penny",
+    "Loki","Ginger","Beau","Olive","Diesel","Pepper","Murphy","Nala","Bear","Kona",
+    "Pickle","Frankie","Mochi","Hank","Sadie","Miso","Theo","Willow","Bandit","Juno",
+    "Roscoe","Hazel","Otis","Zoe","Finn","Ruby","Moose","Lily","Toby","Gracie"
+  ];
+  let nameIdx = 0;
+  let id = 1;
+  ["A","B","C"].forEach(k => {
+    for (let p = 1; p <= 20; p++) {
+      const podId = `${k}${String(p).padStart(2,"0")}`;
+      podMap[podId] = [];
+      // ~70% occupied, 12% chance of bonded pair
+      const r = Math.random();
+      if (r < 0.30) continue; // empty
+      const bonded = r > 0.85 && Math.random() > 0.6;
+      const count = bonded ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const level = ["yellow","yellow","yellow","orange","orange","red"][Math.floor(Math.random()*6)];
+        const restrictionPool = Object.keys(STANDARD_RESTRICTIONS);
+        const restrictions = [];
+        const numR = level === "red" ? 2 + Math.floor(Math.random()*2)
+                      : level === "orange" ? Math.floor(Math.random()*2)
+                      : Math.random() > 0.7 ? 1 : 0;
+        for (let j = 0; j < numR; j++) {
+          const pick = restrictionPool[Math.floor(Math.random()*restrictionPool.length)];
+          if (!restrictions.includes(pick)) restrictions.push(pick);
+        }
+        // unique notes
+        const customs = [
+          "Do not walk by lantern post (startled by it)",
+          "Loves tennis balls — works great as a reward",
+          "Heat sensitive — short walks if over 80°F",
+          "Pulls hard on leash — use front-clip harness",
+          "Jumps fence — keep on leash in yard",
+          "Anxious in new spaces — pause and breathe",
+          "Resource guards toys — no toys in pod",
+          "Loves a good belly rub on return",
+        ];
+        const customNotes = [];
+        if (Math.random() > 0.55) customNotes.push(customs[Math.floor(Math.random()*customs.length)]);
+
+        const lastWalkAgo = Math.floor(Math.random() * 380); // minutes
+        const lastFeedAgo = Math.floor(Math.random() * 600);
+        const lastCleanAgo = Math.floor(Math.random() * 1200);
+        const walksToday = Math.floor(Math.random() * 5); // 0..4
+        const foodEaten = ["all","most","half","none"][Math.floor(Math.random()*4)];
+
+        const dog = {
+          id: "d" + id++,
+          name: names[nameIdx++ % names.length],
+          breed: breeds[Math.floor(Math.random()*breeds.length)],
+          age: (Math.random() > 0.3 ? Math.floor(Math.random()*10)+1 : 1) + "y",
+          level,
+          pod: podId,
+          kennel: k,
+          restrictions,
+          customNotes,
+          bonded,
+          emoji: pickEmoji(),
+          lastWalk: Date.now() - lastWalkAgo*60000,
+          lastFeed: Date.now() - lastFeedAgo*60000,
+          lastClean: Date.now() - lastCleanAgo*60000,
+          walksToday,
+          walkGoal: 4,
+          foodEaten,
+          status: "in", // "in" | "out"
+          activeSession: null,
+        };
+        dogs.push(dog);
+        podMap[podId].push(dog.id);
+      }
+    }
+  });
+  return { dogs, podMap };
+}
+
+function pickEmoji() {
+  const e = ["🐶","🐕","🐩","🦮","🐕‍🦺"];
+  return e[Math.floor(Math.random()*e.length)];
+}
+
+/* -------------------- State -------------------- */
+let state = loadState();
+if (!state) {
+  state = freshState();
+  saveState();
+}
+state.screenHistory = state.screenHistory || [];
+
+function pushHistory() {
+  state.screenHistory = state.screenHistory || [];
+  state.screenHistory.push({ screen: state.currentScreen, activeDogId: state.activeDogId, scanPodId: state.scanPodId });
+}
+
+function freshState() {
+  const { dogs, podMap } = buildDogs();
+  // seed feed with a few entries from earlier today
+  const feed = [];
+  const types = ["walk","feed","walk","clean","flag","walk","med","feed"];
+  for (let i = 0; i < 10; i++) {
+    const dog = dogs[Math.floor(Math.random()*dogs.length)];
+    const vol = VOLUNTEERS[Math.floor(Math.random()*VOLUNTEERS.length)];
+    const type = types[Math.floor(Math.random()*types.length)];
+    const minsAgo = (i+1) * 22 + Math.floor(Math.random()*15);
+    const eaten = type === "feed" ? ["all","most","half","none"][Math.floor(Math.random()*4)] : undefined;
+    feed.unshift({
+      id: "f"+Date.now()+"-"+i,
+      type,
+      dogId: dog.id,
+      dogName: dog.name,
+      podId: dog.pod,
+      volId: vol.id,
+      volName: vol.name,
+      duration: type === "walk" ? 18 + Math.floor(Math.random()*22) : null,
+      message: type === "flag" ? "Cage needs cleaning" : null,
+      eaten,
+      ts: Date.now() - minsAgo*60000,
+    });
+  }
+  return {
+    dogs, podMap,
+    flags: [
+      { id: "fl1", podId: "B07", type: "cleaning", note: "Cage soiled", ts: Date.now()-90*60000, open: true, by: "v1" },
+      { id: "fl2", podId: "A14", type: "supplies", note: "Out of waste bags", ts: Date.now()-220*60000, open: true, by: "v3" },
+    ],
+    feed,
+    currentVolId: "v1",
+    currentScreen: "idle",  // idle | scanning | dog | active | summary
+    activeDogId: null,
+    activeAction: null,
+    activeStartedAt: null,
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed;
+  } catch { return null; }
+}
+function saveState() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch {}
+}
+
+/* -------------------- Helpers -------------------- */
+const fmt = (n) => n.toString().padStart(2,"0");
+const $ = (id) => document.getElementById(id);
+
+function timeAgo(ts) {
+  const m = Math.max(0, Math.floor((Date.now()-ts)/60000));
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const h = Math.floor(m/60), rm = m % 60;
+  return h + "h " + rm + "m ago";
+}
+function minsToHm(m) {
+  if (m < 60) return m + "m";
+  return Math.floor(m/60) + "h " + (m%60) + "m";
+}
+function getVolunteer() { return VOLUNTEERS.find(v => v.id === state.currentVolId); }
+function getDog(id) { return state.dogs.find(d => d.id === id); }
+function dogsInPod(podId) {
+  return (state.podMap[podId] || []).map(getDog).filter(Boolean);
+}
+function levelRank(l) { return { yellow: 1, orange: 2, red: 3 }[l] || 0; }
+function canHandle(volLevel, dogLevel) {
+  return levelRank(volLevel) >= levelRank(dogLevel);
+}
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* -------------------- Tabs -------------------- */
+document.querySelectorAll("#tabs button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    const v = b.dataset.view;
+    $("view-handler").classList.toggle("hidden", v !== "handler");
+    $("view-admin").classList.toggle("hidden", v !== "admin");
+    if (v === "admin") renderAdmin();
+  });
+});
+
+/* -------------------- Volunteer picker -------------------- */
+document.querySelectorAll("#level-picker button").forEach(b => {
+  b.addEventListener("click", () => {
+    const lvl = b.dataset.level;
+    // pick a volunteer with that level (or just override level)
+    const v = VOLUNTEERS.find(x => x.level === lvl) || VOLUNTEERS[0];
+    state.currentVolId = v.id;
+    saveState();
+    renderVolunteer();
+    renderHandler();
+    showToast(`Switched to ${v.name} (${lvl})`);
+  });
+});
+
+function renderVolunteer() {
+  const v = getVolunteer();
+  $("vol-name").textContent = v.name;
+  $("vol-level").textContent = v.level[0].toUpperCase()+v.level.slice(1);
+  $("vol-dot").style.background = v.level === "yellow" ? "var(--yellow)" : v.level === "orange" ? "var(--orange)" : "var(--red)";
+  document.querySelectorAll("#level-picker button").forEach(b => {
+    b.classList.toggle("active", b.dataset.level === v.level);
+  });
+}
+
+/* -------------------- Reset -------------------- */
+$("btn-reset").addEventListener("click", () => {
+  if (confirm("Reset all demo data?")) {
+    localStorage.removeItem(LS_KEY);
+    state = freshState();
+    saveState();
+    renderAll();
+    showToast("Demo reset");
+  }
+});
+
+/* -------------------- HANDLER (phone) -------------------- */
+function renderHandler() {
+  const screen = $("phone-content");
+  const v = getVolunteer();
+
+  if (state.currentScreen === "active" && state.activeDogId) {
+    return renderActiveSession(screen, v);
+  }
+  if (state.currentScreen === "dog" && state.activeDogId) {
+    return renderDogScreen(screen, v);
+  }
+  // default = idle / scan home
+  renderIdleScreen(screen, v);
+}
+
+function renderIdleScreen(screen, v) {
+  $("phone-foot-status").textContent = "Idle · ready to scan";
+  const myActiveCount = state.dogs.filter(d => d.activeSession && d.activeSession.volId === v.id).length;
+
+  screen.innerHTML = `
+    <div class="row-between">
+      <div>
+        <div class="muted">Hi,</div>
+        <div class="h1">${v.name}</div>
+      </div>
+      <span class="chip ${v.level}">${v.level} level</span>
+    </div>
+
+    <div class="scan-card">
+      <div class="frame"></div>
+    </div>
+    <div style="text-align:center" class="muted">Point camera at the QR code on a kennel pod.</div>
+
+    <div class="h2">Your Dogs <span class="muted" style="font-weight:500;font-size:13px">— tap to open pod</span></div>
+    <div id="dog-list"></div>
+
+    ${myActiveCount > 0 ? `
+      <div class="warning" style="margin-top:14px">
+        <h4>You have ${myActiveCount} active session${myActiveCount>1?"s":""}</h4>
+        Don't forget to check the dog back in.
+      </div>
+    `: ""}
+
+    <div class="h2">Today's stats</div>
+    <ul class="needs-list">
+      <li><span>Your walks today</span><span class="ago">${myWalksToday(v.id)}</span></li>
+      <li><span>Your walk minutes</span><span class="ago">${myWalkMinutesToday(v.id)} min</span></li>
+    </ul>
+  `;
+
+  // Build dog list grouped by level — primary level first, then lower-tier dogs the volunteer can also help with
+  const groups = { red: [], orange: [], yellow: [] };
+  state.dogs.filter(d => canHandle(v.level, d.level)).forEach(d => {
+    groups[d.level].push(d);
+  });
+  const sortFn = (a,b) => {
+    const aGap = (a.walkGoal||4) - (a.walksToday||0);
+    const bGap = (b.walkGoal||4) - (b.walksToday||0);
+    if (aGap !== bGap) return bGap - aGap;
+    return a.pod.localeCompare(b.pod);
+  };
+  Object.keys(groups).forEach(k => groups[k].sort(sortFn));
+  const order = ["red","orange","yellow"].filter(l => levelRank(v.level) >= levelRank(l));
+  const dl = $("dog-list");
+  dl.innerHTML = "";
+  let total = 0;
+  order.forEach(level => {
+    const dogs = groups[level];
+    if (!dogs.length) return;
+    const isYourLevel = level === v.level;
+    const header = document.createElement("div");
+    header.className = "level-group-header";
+    header.innerHTML = `
+      <span class="level-dot" style="background:${levelColor(level)}"></span>
+      <span class="level-group-title">${capitalize(level)}</span>
+      <span class="level-group-count">${dogs.length}</span>
+      ${isYourLevel ? `<span class="level-your-tag">your level</span>` : ""}
+    `;
+    dl.appendChild(header);
+    dogs.forEach(d => {
+      const row = document.createElement("button");
+      row.className = "dog-row";
+      row.innerHTML = `
+        <div class="dog-row-emoji" style="background:${levelColor(d.level)}22;color:${levelColor(d.level)}">${d.emoji}</div>
+        <div class="dog-row-main">
+          <div class="dog-row-name">${d.name} <span class="muted" style="font-weight:500;font-size:12px">· Pod ${d.pod}</span></div>
+          <div class="dog-row-meta">${walkPips(d)} ${d.status === "out" ? `<span class="pill out" style="margin-left:6px">OUT</span>` : ""}</div>
+        </div>
+        <div class="dog-row-arrow">›</div>
+      `;
+      row.addEventListener("click", () => simulateScan(d.pod, d.id));
+      dl.appendChild(row);
+      total++;
+    });
+  });
+  if (!total) {
+    dl.innerHTML = `<p class="muted" style="font-size:13px">No dogs available right now.</p>`;
+  }
+}
+
+function capitalize(s) { return s[0].toUpperCase() + s.slice(1); }
+
+function walkPips(d) {
+  const goal = d.walkGoal || 4;
+  const done = Math.min(d.walksToday || 0, goal);
+  let pips = "";
+  for (let i = 0; i < goal; i++) {
+    pips += `<span class="pip-${i < done ? "on" : "off"}"></span>`;
+  }
+  return `<span class="walk-pips">${pips}</span><span class="walk-count">${done}/${goal}</span>`;
+}
+
+function myWalksToday(volId) {
+  return state.feed.filter(f => f.volId === volId && f.type === "walk").length;
+}
+function myWalkMinutesToday(volId) {
+  return state.feed.filter(f => f.volId === volId && f.type === "walk").reduce((a,f) => a + (f.duration||0), 0);
+}
+
+function simulateScan(podId, preferDogId) {
+  pushHistory();
+  const dogs = dogsInPod(podId);
+  if (!dogs.length) {
+    state.currentScreen = "dog";
+    state.activeDogId = null;
+    state.scanPodId = podId;
+    saveState();
+    renderEmptyPod(podId);
+    return;
+  }
+  const target = (preferDogId && dogs.find(d => d.id === preferDogId)) || dogs[0];
+  state.activeDogId = target.id;
+  state.currentScreen = "dog";
+  saveState();
+  renderHandler();
+}
+
+function renderEmptyPod(podId) {
+  const screen = $("phone-content");
+  screen.innerHTML = `
+    <div class="row-between">
+      <button class="small-btn" onclick="goBack()">← Back</button>
+      <span class="chip">Pod ${podId}</span>
+    </div>
+    <div class="h1" style="margin-top:14px">Empty pod</div>
+    <p class="muted">No dog assigned to this pod. You can still flag an issue.</p>
+    <div class="h2">Flags</div>
+    <div class="flag-list">
+      <label><span>🧹 Cage needs cleaning</span><input type="checkbox" id="fl-clean"></label>
+      <label><span>📦 Out of supplies</span><input type="checkbox" id="fl-supp"></label>
+      <label><span>🛠 Needs maintenance</span><input type="checkbox" id="fl-maint"></label>
+    </div>
+    <button class="primary" style="margin-top:12px" onclick="submitEmptyFlags('${podId}')">Submit flags</button>
+    <button class="secondary" onclick="goBack()">Cancel</button>
+  `;
+}
+
+window.submitEmptyFlags = function(podId) {
+  const types = [];
+  if ($("fl-clean").checked) types.push({type:"cleaning",note:"Cage needs cleaning"});
+  if ($("fl-supp").checked) types.push({type:"supplies",note:"Out of supplies"});
+  if ($("fl-maint").checked) types.push({type:"maintenance",note:"Needs maintenance"});
+  if (!types.length) { showToast("No flags selected"); goHome(); return; }
+  const v = getVolunteer();
+  types.forEach(t => {
+    state.flags.push({ id: "fl"+Date.now()+Math.random(), podId, type: t.type, note: t.note, ts: Date.now(), open: true, by: v.id });
+    state.feed.unshift({
+      id: "f"+Date.now()+Math.random(), type: "flag", dogId: null, dogName: null,
+      podId, volId: v.id, volName: v.name, duration: null,
+      message: t.note, ts: Date.now()
+    });
+  });
+  saveState();
+  showToast("Flags submitted to admin");
+  goHome();
+};
+
+function renderDogScreen(screen, v) {
+  const d = getDog(state.activeDogId);
+  if (!d) { goHome(); return; }
+  const podDogs = dogsInPod(d.pod);
+  const allowed = canHandle(v.level, d.level);
+  const lastWalkM = Math.floor((Date.now() - d.lastWalk) / 60000);
+  const lastFeedM = Math.floor((Date.now() - d.lastFeed) / 60000);
+  const overdueWalk = lastWalkM > 240;
+  const overdueFeed = lastFeedM > 360;
+  const podFlags = state.flags.filter(f => f.podId === d.pod && f.open);
+
+  $("phone-foot-status").textContent = `Pod ${d.pod} · scanned`;
+
+  screen.innerHTML = `
+    <div class="row-between">
+      <button class="small-btn" onclick="goBack()">← Back</button>
+      <span class="chip">Pod ${d.pod}</span>
+    </div>
+
+    <div class="dog-card level-${d.level}">
+      <div class="photo">${d.emoji}</div>
+      <div class="pod-pill">Pod ${d.pod}${d.bonded ? " · Bonded pair" : ""}</div>
+      <h2>${d.name}${d.bonded && podDogs.length>1 ? " & " + podDogs[1].name : ""}</h2>
+      <div class="breed">${d.breed} · ${d.age}</div>
+      <div class="level-chip"><span class="pip"></span>${d.level.toUpperCase()} level</div>
+    </div>
+
+    ${!allowed ? `
+      <div class="warning block">
+        <h4>⛔ Not authorized</h4>
+        ${d.name} is a <strong>${d.level}-level</strong> dog. You are a <strong>${v.level}-level</strong> volunteer. Please find a ${d.level}+ handler.
+      </div>
+    ` : ""}
+
+    ${(d.restrictions.length || d.customNotes.length) ? `
+      <div class="warning">
+        <h4>⚠️ Read before handling</h4>
+        <ul>
+          ${d.restrictions.map(r => `<li>${STANDARD_RESTRICTIONS[r]}</li>`).join("")}
+          ${d.customNotes.map(n => `<li>${n}</li>`).join("")}
+        </ul>
+      </div>
+    ` : ""}
+
+    ${podFlags.length ? `
+      <div class="warning">
+        <h4>🚩 Open pod flag${podFlags.length>1?"s":""}</h4>
+        <ul>${podFlags.map(f => `<li>${f.note} (${timeAgo(f.ts)})</li>`).join("")}</ul>
+      </div>
+    ` : ""}
+
+    <div class="h2">Daily needs</div>
+    <ul class="needs-list">
+      <li>
+        <span>🐾 Walks today</span>
+        <span>${walkPips(d)}</span>
+      </li>
+    </ul>
+
+    ${allowed ? (d.activeSession ? `
+      <div class="warning" style="background:#e8f1fb;border-color:#a4c0e0;border-left-color:#2f6fbe;color:#1a3d6e">
+        <h4>${labelFor(d.activeSession.action)} in progress</h4>
+        Started ${timeAgo(d.activeSession.startedAt)} with you.
+      </div>
+      <button class="primary" onclick="resumeSession('${d.id}')">Resume session</button>
+    ` : `
+      <div class="h2">What are you doing?</div>
+      <div class="activity-grid">
+        <button onclick="checkOut('${d.id}','walk')"><span class="icon">🐾</span>Walk / Play</button>
+        <button onclick="checkOut('${d.id}','med')"><span class="icon">💊</span>Medication</button>
+      </div>
+
+      <div class="h2">How's it going?</div>
+
+      <div class="status-card">
+        <div class="status-head">
+          <span class="status-emoji">🥣</span>
+          <div class="status-text">
+            <div class="status-title">Eating</div>
+            <div class="status-sub">Last fed ${minsToHm(lastFeedM)} ago${d.foodEaten ? ` · ${eatenPill(d.foodEaten)}` : ""}</div>
+          </div>
+        </div>
+        <div class="status-buttons four">
+          <button class="${d.foodEaten==='all'?'active':''}" onclick="logFed('${d.id}','all')">All</button>
+          <button class="${d.foodEaten==='most'?'active':''}" onclick="logFed('${d.id}','most')">Most</button>
+          <button class="${d.foodEaten==='half'?'active':''}" onclick="logFed('${d.id}','half')">½</button>
+          <button class="${d.foodEaten==='none'?'active':''}" onclick="logFed('${d.id}','none')">None</button>
+        </div>
+      </div>
+
+      <div class="status-card">
+        <div class="status-head">
+          <span class="status-emoji">🧹</span>
+          <div class="status-text">
+            <div class="status-title">Cage</div>
+            <div class="status-sub">Cleaned ${minsToHm(Math.floor((Date.now()-d.lastClean)/60000))} ago${podFlags.find(f=>f.type==='cleaning') ? ` · 🚩 needs cleaning` : ""}</div>
+          </div>
+        </div>
+        <div class="status-buttons two">
+          <button onclick="quickClean('${d.id}')">Cleaned</button>
+          <button onclick="flagCleaning('${d.id}')">Needs cleaning</button>
+        </div>
+      </div>
+    `) : `
+      <button class="primary ghost" onclick="goBack()">Find another dog</button>
+    `}
+  `;
+}
+
+function eatenPill(eaten) {
+  const map = { all: "ate all", most: "ate most", half: "ate ½", none: "left it" };
+  return `<span class="eaten-pill eaten-${eaten}">${map[eaten] || eaten}</span>`;
+}
+
+window.logFed = function(dogId, eaten) {
+  const d = getDog(dogId);
+  const v = getVolunteer();
+  if (!canHandle(v.level, d.level)) { showToast("Not authorized"); return; }
+  d.lastFeed = Date.now();
+  d.foodEaten = eaten;
+  state.feed.unshift({
+    id: "f"+Date.now(), type: "feed", dogId: d.id, dogName: d.name, podId: d.pod,
+    volId: v.id, volName: v.name, duration: null,
+    message: `Ate ${eaten === "all" ? "all of it" : eaten === "most" ? "most" : eaten === "half" ? "about half" : "barely any"}`,
+    eaten,
+    ts: Date.now()
+  });
+  saveState();
+  renderHandler();
+  if (window._activeView === "admin") renderAdmin();
+  showToast(`${d.name} · ${eaten === "none" ? "left food" : "ate " + eaten}`);
+};
+
+window.flagCleaning = function(dogId) {
+  const d = getDog(dogId);
+  const v = getVolunteer();
+  // Don't double-flag if already open
+  const existing = state.flags.find(f => f.podId === d.pod && f.type === "cleaning" && f.open);
+  if (existing) { showToast("Already flagged"); return; }
+  state.flags.push({ id: "fl"+Date.now()+Math.random(), podId: d.pod, type: "cleaning", note: "Cage needs cleaning", ts: Date.now(), open: true, by: v.id });
+  state.feed.unshift({
+    id: "f"+Date.now()+Math.random(), type: "flag", dogId: d.id, dogName: d.name, podId: d.pod,
+    volId: v.id, volName: v.name, duration: null, message: "Cage needs cleaning", ts: Date.now()
+  });
+  saveState();
+  renderHandler();
+  if (window._activeView === "admin") renderAdmin();
+  showToast("Flagged for cleaning");
+};
+
+window.resumeSession = function(dogId) {
+  pushHistory();
+  state.activeDogId = dogId;
+  state.currentScreen = "active";
+  saveState();
+  renderHandler();
+};
+
+window.quickClean = function(dogId) {
+  const d = getDog(dogId);
+  const v = getVolunteer();
+  d.lastClean = Date.now();
+  // resolve any open cleaning flags on this pod
+  state.flags.forEach(f => { if (f.podId === d.pod && f.type === "cleaning" && f.open) f.open = false; });
+  state.feed.unshift({
+    id: "f"+Date.now(), type: "clean", dogId: d.id, dogName: d.name, podId: d.pod,
+    volId: v.id, volName: v.name, duration: null, message: null, ts: Date.now()
+  });
+  saveState();
+  renderHandler();
+  if (window._activeView === "admin") renderAdmin();
+  showToast(`Pod ${d.pod} cleaned`);
+};
+
+function checkOut(dogId, action) {
+  const d = getDog(dogId);
+  const v = getVolunteer();
+  if (!canHandle(v.level, d.level)) { showToast("Not authorized"); return; }
+  pushHistory();
+  d.status = "out";
+  d.activeSession = { volId: v.id, action, startedAt: Date.now() };
+  state.activeDogId = dogId;
+  state.activeAction = action;
+  state.activeStartedAt = Date.now();
+  state.currentScreen = "active";
+  saveState();
+  renderHandler();
+  if (window._activeView === "admin") renderAdmin();
+  showToast(`${d.name} checked out for ${action}`);
+}
+
+function renderActiveSession(screen, v) {
+  const d = getDog(state.activeDogId);
+  if (!d || !d.activeSession) { state.currentScreen = "idle"; saveState(); renderHandler(); return; }
+  const elapsed = Math.floor((Date.now() - d.activeSession.startedAt)/1000);
+  const mm = Math.floor(elapsed/60), ss = elapsed%60;
+  $("phone-foot-status").textContent = `Active · ${d.name}`;
+
+  screen.innerHTML = `
+    <div class="row-between">
+      <button class="small-btn" onclick="goBack()">← Back</button>
+      <span class="chip ${d.level}">${d.name} · Pod ${d.pod}</span>
+    </div>
+
+    <div class="timer-card">
+      <div class="muted">${labelFor(d.activeSession.action)} in progress</div>
+      <div class="clock" id="clock">${fmt(mm)}:${fmt(ss)}</div>
+      <div class="who-with">with ${v.name}</div>
+    </div>
+
+    ${(d.restrictions.length || d.customNotes.length) ? `
+      <div class="warning">
+        <h4>Reminders</h4>
+        <ul>
+          ${d.restrictions.map(r => `<li>${STANDARD_RESTRICTIONS[r]}</li>`).join("")}
+          ${d.customNotes.map(n => `<li>${n}</li>`).join("")}
+        </ul>
+      </div>
+    ` : ""}
+
+    <div class="h2">Anything to flag?</div>
+    <div class="flag-list">
+      <label><span>🧹 Cage needs cleaning</span><input type="checkbox" id="fl-clean"></label>
+      <label><span>🤕 Health concern</span><input type="checkbox" id="fl-health"></label>
+      <label><span>🥣 Food/water needs refill</span><input type="checkbox" id="fl-supp"></label>
+      <label><span>📝 Behavior note</span><input type="checkbox" id="fl-behavior"></label>
+    </div>
+
+    <button class="primary danger" style="margin-top:12px" onclick="checkIn('${d.id}')">Check in ${d.name}</button>
+    <button class="secondary" onclick="cancelSession('${d.id}')">Cancel session</button>
+  `;
+
+  // run timer
+  if (window._timer) clearInterval(window._timer);
+  window._timer = setInterval(() => {
+    const el = $("clock");
+    if (!el) { clearInterval(window._timer); return; }
+    const e = Math.floor((Date.now() - d.activeSession.startedAt)/1000);
+    el.textContent = `${fmt(Math.floor(e/60))}:${fmt(e%60)}`;
+  }, 1000);
+}
+
+function labelFor(action) {
+  return { walk: "Walk / Play", med: "Medication" }[action] || action;
+}
+
+window.checkIn = function(dogId) {
+  const d = getDog(dogId);
+  const v = getVolunteer();
+  const sess = d.activeSession;
+  const durMin = Math.max(1, Math.round((Date.now() - sess.startedAt)/60000));
+
+  // collect flags
+  const flagsAdded = [];
+  const flagsToAdd = [
+    { id: "fl-clean", type: "cleaning", note: "Cage needs cleaning" },
+    { id: "fl-health", type: "health", note: `Health concern reported for ${d.name}` },
+    { id: "fl-supp", type: "supplies", note: "Food/water needs refill" },
+    { id: "fl-behavior", type: "behavior", note: `Behavior note from ${v.name}` },
+  ];
+  flagsToAdd.forEach(f => {
+    if ($(f.id) && $(f.id).checked) {
+      flagsAdded.push(f);
+      state.flags.push({ id: "fl"+Date.now()+Math.random(), podId: d.pod, type: f.type, note: f.note, ts: Date.now(), open: true, by: v.id });
+      state.feed.unshift({
+        id:"f"+Date.now()+Math.random(), type:"flag", dogId:d.id, dogName:d.name, podId:d.pod,
+        volId:v.id, volName:v.name, duration:null, message:f.note, ts:Date.now()
+      });
+    }
+  });
+
+  // Log activity
+  state.feed.unshift({
+    id: "f"+Date.now(),
+    type: sess.action,
+    dogId: d.id, dogName: d.name, podId: d.pod,
+    volId: v.id, volName: v.name,
+    duration: sess.action === "walk" || sess.action === "play" ? durMin : null,
+    message: null,
+    ts: Date.now()
+  });
+
+  // Update dog state
+  if (sess.action === "walk") {
+    d.lastWalk = Date.now();
+    d.walksToday = (d.walksToday || 0) + 1;
+  }
+  d.status = "in";
+  d.activeSession = null;
+
+  state.currentScreen = "idle";
+  state.activeDogId = null;
+  state.screenHistory = [];
+  saveState();
+  renderHandler();
+  if (window._activeView === "admin") renderAdmin();
+  showToast(`${d.name} checked back in${sess.action==="walk"?` · ${durMin} min walk`:""}${flagsAdded.length?` · ${flagsAdded.length} flag${flagsAdded.length>1?"s":""}`:""}`);
+};
+
+window.cancelSession = function(dogId) {
+  const d = getDog(dogId);
+  if (!confirm(`Cancel ${d.name}'s session without logging?`)) return;
+  d.status = "in"; d.activeSession = null;
+  state.currentScreen = "idle"; state.activeDogId = null; state.screenHistory = [];
+  saveState(); renderHandler();
+};
+
+window.goHome = function() {
+  state.currentScreen = "idle";
+  state.activeDogId = null;
+  state.screenHistory = [];
+  saveState();
+  renderHandler();
+};
+
+window.goBack = function() {
+  if (!state.screenHistory || !state.screenHistory.length) {
+    state.currentScreen = "idle";
+    state.activeDogId = null;
+  } else {
+    const prev = state.screenHistory.pop();
+    state.currentScreen = prev.screen || "idle";
+    state.activeDogId = prev.activeDogId || null;
+    state.scanPodId = prev.scanPodId || null;
+  }
+  saveState();
+  renderHandler();
+};
+
+/* -------------------- Scan target buttons (sidebar) -------------------- */
+function renderScanTargets() {
+  const c = $("scan-targets");
+  c.innerHTML = "";
+  const samples = ["A03","A14","B07","B12","C05","C18"];
+  samples.forEach(p => {
+    const dogs = dogsInPod(p);
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = `Scan pod ${p}` + (dogs.length ? ` (${dogs.map(d=>d.name).join(" + ")})` : " (empty)");
+    btn.addEventListener("click", () => simulateScan(p));
+    c.appendChild(btn);
+  });
+}
+
+/* -------------------- ADMIN -------------------- */
+function renderAdmin() {
+  window._activeView = "admin";
+  // KPIs
+  const out = state.dogs.filter(d => d.status === "out").length;
+  const overdue = state.dogs.filter(d => d.status === "in" && (d.walksToday || 0) < (d.walkGoal || 4) && (Date.now() - d.lastWalk) > 4*3600*1000).length;
+  const flagsOpen = state.flags.filter(f => f.open).length;
+  const todayFeed = state.feed.filter(f => Date.now() - f.ts < 24*3600*1000);
+  const walks = todayFeed.filter(f => f.type === "walk");
+  const minutes = walks.reduce((a,f) => a + (f.duration||0), 0);
+  const activeVols = new Set(todayFeed.map(f => f.volId)).size;
+
+  // walk-goal completion: % of dogs at or above goal
+  const dogsAtGoal = state.dogs.filter(d => (d.walksToday || 0) >= (d.walkGoal || 4)).length;
+  const pctGoal = state.dogs.length ? Math.round(100 * dogsAtGoal / state.dogs.length) : 0;
+
+  $("adm-out").textContent = out;
+  $("adm-overdue").textContent = overdue;
+  $("adm-flags").textContent = flagsOpen;
+  $("adm-volunteers").textContent = activeVols;
+
+  $("kpi-dogs").textContent = state.dogs.length;
+  $("kpi-walks").textContent = walks.length;
+  $("kpi-minutes").textContent = minutes;
+  $("kpi-avg").textContent = pctGoal + "%";
+
+  $("now-label").textContent = new Date().toLocaleString();
+
+  // Kennels
+  const kc = $("kennels");
+  kc.innerHTML = "";
+  ["A","B","C"].forEach(k => {
+    const section = document.createElement("div");
+    section.className = "kennel-section";
+    const podsForK = Array.from({length:20}, (_,i) => `${k}${String(i+1).padStart(2,"0")}`);
+    const occ = podsForK.filter(p => (state.podMap[p]||[]).length).length;
+    section.innerHTML = `
+      <div class="kennel-header">
+        <div class="title">Kennel ${k}</div>
+        <div class="summary">${occ}/20 occupied</div>
+      </div>
+      <div class="pod-grid" id="grid-${k}"></div>
+    `;
+    kc.appendChild(section);
+    const grid = section.querySelector(`#grid-${k}`);
+    podsForK.forEach(p => grid.appendChild(buildPodEl(p)));
+  });
+
+  // Feed
+  renderFeed();
+}
+
+function buildPodEl(podId) {
+  const dogs = dogsInPod(podId);
+  const flags = state.flags.filter(f => f.podId === podId && f.open);
+  const div = document.createElement("div");
+  div.className = "pod";
+  if (dogs.length === 0) { div.classList.add("empty"); }
+  if (dogs.some(d => d.status === "out")) div.classList.add("checked-out");
+  const overdueDog = dogs.find(d => d.status === "in" && (Date.now() - d.lastWalk) > 4*3600*1000);
+  if (overdueDog) div.classList.add("overdue");
+
+  // background tint by level (subtle)
+  if (dogs.length) {
+    const lvl = dogs[0].level;
+    const tints = { yellow: "#fffbe8", orange: "#fff1e3", red: "#fdeaea" };
+    if (!div.classList.contains("checked-out") && !div.classList.contains("overdue")) {
+      div.style.background = tints[lvl];
+    }
+    div.querySelector ? null : null;
+  }
+
+  const dogName = dogs.length ? dogs.map(d => d.name).join(" + ") : "—";
+  const meta = dogs.length ? dogs.map(d => `${d.breed} · ${walkPips(d)}`).join("<br>") : "";
+
+  div.innerHTML = `
+    <div class="badge" style="background:${dogs.length ? levelColor(dogs[0].level) : "#ddd"}"></div>
+    <div class="pod-id">POD ${podId}</div>
+    <div class="dog-name">${dogName}</div>
+    ${dogs.length ? `<div class="meta">${meta}</div>` : ""}
+    <div class="status-strip">
+      ${dogs.some(d => d.status === "out") ? `<span class="pill out">OUT</span>` : ""}
+      ${overdueDog ? `<span class="pill over">OVERDUE</span>` : ""}
+      ${flags.length ? `<span class="pill flag">🚩 ${flags.length}</span>` : ""}
+      ${dogs.some(d => d.bonded) ? `<span class="pill bonded">BONDED</span>` : ""}
+    </div>
+  `;
+  div.addEventListener("click", () => openPodModal(podId));
+  return div;
+}
+
+function levelColor(level) {
+  return level === "yellow" ? "#f5c518" : level === "orange" ? "#f08a3e" : "#dc4a4a";
+}
+
+function renderFeed() {
+  const ul = $("feed");
+  ul.innerHTML = "";
+  state.feed.slice(0, 30).forEach(f => {
+    const li = document.createElement("li");
+    const iconCls = f.type === "walk" ? "walk" : f.type === "feed" ? "feed" : f.type === "med" ? "med" : f.type === "flag" ? "flag" : f.type === "clean" ? "" : "";
+    const iconChar = f.type === "walk" ? "🐾" : f.type === "feed" ? "🥣" : f.type === "med" ? "💊" : f.type === "clean" ? "🧹" : "🚩";
+    let what = "";
+    if (f.type === "walk") what = `<strong>${f.volName}</strong> walked <strong>${f.dogName}</strong> for ${f.duration} min · Pod ${f.podId}`;
+    else if (f.type === "feed") what = `<strong>${f.volName}</strong> fed <strong>${f.dogName}</strong>${f.eaten?` — ${eatenPill(f.eaten)}`:""} · Pod ${f.podId}`;
+    else if (f.type === "med") what = `<strong>${f.volName}</strong> gave <strong>${f.dogName}</strong> medication · Pod ${f.podId}`;
+    else if (f.type === "clean") what = `<strong>${f.volName}</strong> cleaned Pod ${f.podId}${f.dogName?` (${f.dogName})`:""}`;
+    else if (f.type === "flag") what = `<strong>${f.volName}</strong> flagged Pod ${f.podId}: ${f.message}`;
+    li.innerHTML = `
+      <div class="icon ${iconCls}">${iconChar}</div>
+      <div style="flex:1">
+        <div class="what">${what}</div>
+        <div class="when">${timeAgo(f.ts)}</div>
+      </div>
+    `;
+    ul.appendChild(li);
+  });
+}
+
+/* Pod modal */
+function openPodModal(podId) {
+  const dogs = dogsInPod(podId);
+  const flags = state.flags.filter(f => f.podId === podId && f.open);
+  $("pm-title").textContent = `Pod ${podId}`;
+  const podHistory = state.feed.filter(f => f.podId === podId).slice(0, 6);
+  let body = "";
+  if (!dogs.length) {
+    body = `<p class="muted">This pod is currently empty.</p>`;
+  } else {
+    dogs.forEach(d => {
+      body += `
+        <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="font-size:30px">${d.emoji}</div>
+            <div>
+              <div style="font-weight:700;font-size:18px">${d.name}</div>
+              <div class="muted" style="font-size:13px">${d.breed} · ${d.age} · <span class="chip ${d.level}">${d.level}</span></div>
+            </div>
+            <div style="margin-left:auto">${d.status==="out"?`<span class="pill out">OUT — ${d.activeSession?.action || ""}</span>`:`<span class="pill">In pod</span>`}</div>
+          </div>
+          <div class="row" style="margin-top:6px"><span class="k">Walks today</span><span>${walkPips(d)}</span></div>
+          <div class="row"><span class="k">Last walk</span><span>${timeAgo(d.lastWalk)}</span></div>
+          <div class="row"><span class="k">Last fed</span><span>${timeAgo(d.lastFeed)} ${d.foodEaten ? eatenPill(d.foodEaten) : ""}</span></div>
+          <div class="row"><span class="k">Cage cleaned</span><span>${timeAgo(d.lastClean)}</span></div>
+          ${d.restrictions.length ? `<div class="row"><span class="k">Restrictions</span><span>${d.restrictions.map(r => STANDARD_RESTRICTIONS[r]).join(", ")}</span></div>` : ""}
+          ${d.customNotes.length ? `<div class="row"><span class="k">Notes</span><span>${d.customNotes.join("; ")}</span></div>` : ""}
+        </div>
+      `;
+    });
+  }
+  if (flags.length) {
+    body += `<h3 style="margin-top:14px">Open flags</h3>`;
+    flags.forEach(f => {
+      body += `<div class="row"><span>🚩 ${f.note} <span class="muted">(${timeAgo(f.ts)})</span></span><button class="small-btn" onclick="resolveFlag('${f.id}')">Mark resolved</button></div>`;
+    });
+  }
+  if (podHistory.length) {
+    body += `<h3 style="margin-top:14px">Recent activity</h3>`;
+    podHistory.forEach(f => {
+      body += `<div class="row"><span class="k">${timeAgo(f.ts)}</span><span>${activitySummary(f)}</span></div>`;
+    });
+  }
+  $("pm-body").innerHTML = body;
+  $("pod-modal").classList.add("show");
+}
+window.resolveFlag = function(id) {
+  const f = state.flags.find(x => x.id === id);
+  if (f) f.open = false;
+  saveState();
+  renderAdmin();
+  closeModal();
+  showToast("Flag resolved");
+};
+window.closeModal = function() { $("pod-modal").classList.remove("show"); };
+
+function activitySummary(f) {
+  if (f.type === "walk") return `${f.volName} walked ${f.dogName} (${f.duration}m)`;
+  if (f.type === "feed") return `${f.volName} fed ${f.dogName}${f.eaten?` (${f.eaten})`:""}`;
+  if (f.type === "med") return `${f.volName} gave ${f.dogName} meds`;
+  if (f.type === "clean") return `${f.volName} cleaned pod`;
+  if (f.type === "flag") return `🚩 ${f.message}`;
+  return f.type;
+}
+
+/* -------------------- Render all -------------------- */
+function renderAll() {
+  renderVolunteer();
+  renderScanTargets();
+  renderHandler();
+  // admin renders on demand when tab is opened
+}
+renderAll();
+
+/* Live tick to update "x min ago" once a minute */
+setInterval(() => {
+  if (!$("view-admin").classList.contains("hidden")) renderAdmin();
+  else if (state.currentScreen === "dog" || state.currentScreen === "idle") renderHandler();
+}, 60000);
+
+</script>
+</body>
+</html>
